@@ -58,9 +58,11 @@ SimplesvsAudioProcessorEditor::SimplesvsAudioProcessorEditor(SimplesvsAudioProce
     title.setFont(juce::Font(28.0f, juce::Font::bold));
     title.setColour(juce::Label::textColourId, juce::Colour(0xfff2f4f8));
     addAndMakeVisible(title);
-    for (auto* c : { static_cast<juce::Component*>(&importButton), &stageButton, &downButton, &upButton,
-                     &current, &next, &keyLabel })
-        addAndMakeVisible(c);
+    const std::array<juce::Component*, 7> controls {
+        &importButton, &stageButton, &downButton, &upButton, &current, &next, &keyLabel
+    };
+    for (auto* component : controls)
+        addAndMakeVisible(component);
     current.setJustificationType(juce::Justification::centred);
     current.setFont(juce::Font(32.0f, juce::Font::bold));
     current.setColour(juce::Label::textColourId, juce::Colours::white);
