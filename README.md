@@ -14,6 +14,10 @@ Plugin VST3 de letras, cifras e apoio de palco para REAPER no Windows 11. Este p
 | Transposição de áudio | `Reaper/SIMPLESVS_Transpose_Selected_Tracks.lua` aplica a transposição em takes das faixas selecionadas. Faixas cujo nome contenha `drum`, `percussion`, `perc`, `click`, `no-transpose` ou `nao transpor` são preservadas. |
 | Separação local de stems | `Tools/separate_stems.py` usa Demucs localmente para separar vocal e instrumental, quatro stems ou seis stems. Há opção CPU e CUDA. |
 | Setlist por regiões | `Reaper/SIMPLESVS_Setlist_Regions.lua` lista as regiões do projeto, toca a selecionada e avança automaticamente com pausa configurável. |
+| Play e abertura automática | O botão Play do plugin controla o transporte. Rode uma vez `Reaper/SIMPLESVS_Install_Transport_Startup.lua`; o bridge do REAPER será ativado no próximo início e abrirá o palco quando a reprodução começar. |
+| Sincronização ao vivo | Na aba Sincronizar, inicie o transporte e pressione Espaço no editor para marcar cada bloco. F11/F12 ajustam o bloco atual em 0,2 s. O botão Retomar selecionado volta à frase sob o cursor. |
+| Projeto e exportação | Salve/abra projetos `.simplesvs`, importe LRC/TXT e exporte a letra sincronizada como LRC. |
+| Transcrição local | `Tools/transcribe_local.py` usa faster-whisper e gera LRC em português sem enviar o áudio a serviços externos. |
 
 O áudio que atravessa o VST3 é mantido intacto. Transposição de áudio e controle do setlist operam no projeto por ReaScripts separados, pois o REAPER não expõe esses comandos do projeto ao processamento de áudio do VST3.
 
@@ -30,15 +34,14 @@ O artefato fica em `build/SIMPLESVS_artefacts/Release/VST3/SIMPLESVS.vst3`. Copi
 
 ## Instalar os ReaScripts
 
-No REAPER, abra **Actions → Show action list → ReaScript → Load**, carregue cada arquivo `.lua` da pasta `Reaper/` e adicione-o à lista de ações. Os scripts aparecem com o prefixo `SIMPLESVS`. Para editar a sincronização, importe o LRC para criar a faixa MIDI, mova os eventos de letra no editor MIDI e rode o exportador com o editor MIDI ainda aberto; reimporte o LRC resultante no plugin. Use marcadores de região no projeto para o setlist e nomeie explicitamente as faixas de bateria, percussão e click para que o transpositor as ignore.
+No REAPER, abra **Actions → Show action list → ReaScript → Load**, carregue `Reaper/SIMPLESVS_Install_Transport_Startup.lua` e execute-o uma vez. Reinicie o REAPER para ativar o bridge. O instalador preserva uma cópia de `__startup.lua` existente. Para abrir o setlist, carregue também `SIMPLESVS_Setlist_Regions.lua` na lista de ações. Os outros scripts podem ser carregados conforme necessário. Use marcadores de região no projeto para o setlist e nomeie as faixas de bateria, percussão e click para protegê-las na transposição.
 
 ## Separar stems localmente
 
-Instale Python 3.10 ou 3.11 de 64 bits. Em PowerShell, na raiz do repositório, rode o instalador para CPU:
+Instale Python 3.11 de 64 bits. Em PowerShell, rode o instalador para CPU:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File Tools/setup-ai.ps1
-.venv-ai/Scripts/python.exe Tools/separate_stems.py "C:/Musica/minha-faixa.wav" --mode backing --device auto
 ```
 
 `--mode` aceita `backing`, `four` ou `six`. `--device auto` usa CUDA quando disponível; `--device cuda` exige uma instalação compatível do PyTorch. O setup CPU é o padrão. Para uma GPU NVIDIA com driver compatível com CUDA 11.8, use `Tools/setup-ai.ps1 -Cuda`. A primeira execução instala bibliotecas e baixa os pesos do modelo, então precisa de internet e espaço em disco. Depois disso, a separação pode rodar offline. O SIMPLESVS não envia o áudio para um serviço externo.

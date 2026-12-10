@@ -1,10 +1,13 @@
 #pragma once
 #include <JuceHeader.h>
 
-class SimplesvsAudioProcessor final : public juce::AudioProcessor
+class SimplesvsStageWindow;
+
+class SimplesvsAudioProcessor final : public juce::AudioProcessor, private juce::AsyncUpdater
 {
 public:
     SimplesvsAudioProcessor();
+    ~SimplesvsAudioProcessor() override;
     void prepareToPlay(double, int) override {}
     void releaseResources() override {}
     bool isBusesLayoutSupported(const BusesLayout&) const override;
@@ -24,10 +27,26 @@ public:
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;
     juce::ValueTree getSavedState() const;
+    void replaceSavedState(const juce::ValueTree&);
     void setSavedValue(const juce::String& key, const juce::var& value);
     juce::var getSavedValue(const juce::String& key, const juce::var& fallback = {}) const;
+    double getHostTimeSeconds() const noexcept { return hostTimeSeconds.load(); }
+    bool isHostPlaying() const noexcept { return hostPlaying.load(); }
+    void showStageWindow();
+    void requestTransportToggle();
+    void requestSeekAndPlay(double seconds);
+    void requestShowLyricsTrack(const juce::String& lrcText);
+    void requestTrackTranspose(int semitones);
+    void requestTranscription();
+    void requestStemSeparation(const juce::String& mode);
+    void requestSetlistWindow();
 private:
+    void handleAsyncUpdate() override;
+    void sendReaperCommand(const juce::String& command, const juce::String& argument = {});
     mutable juce::CriticalSection savedStateLock;
     juce::ValueTree savedState { "SIMPLESVS" };
+    std::atomic<double> hostTimeSeconds { 0.0 };
+    std::atomic<bool> hostPlaying { false };
+    std::unique_ptr<SimplesvsStageWindow> stageWindow;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SimplesvsAudioProcessor)
 };

@@ -29,6 +29,7 @@ juce_generate_juce_header(SIMPLESVS)
 target_sources(SIMPLESVS PRIVATE
   Source/PluginProcessor.cpp
   Source/PluginEditor.cpp
+  Source/StageWindow.cpp
   Source/Lyrics.cpp)
 target_compile_features(SIMPLESVS PRIVATE cxx_std_17)
 target_compile_definitions(SIMPLESVS PUBLIC
