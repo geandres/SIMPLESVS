@@ -24,6 +24,8 @@ juce_add_plugin(SIMPLESVS
   EDITOR_WANTS_KEYBOARD_FOCUS TRUE
   COPY_PLUGIN_AFTER_BUILD FALSE)
 
+juce_generate_juce_header(SIMPLESVS)
+
 target_sources(SIMPLESVS PRIVATE
   Source/PluginProcessor.cpp
   Source/PluginEditor.cpp
