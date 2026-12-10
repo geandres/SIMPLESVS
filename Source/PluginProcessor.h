@@ -21,8 +21,13 @@ public:
     void setCurrentProgram(int) override {}
     const juce::String getProgramName(int) override { return {}; }
     void changeProgramName(int, const juce::String&) override {}
-    void getStateInformation(juce::MemoryBlock&) override {}
-    void setStateInformation(const void*, int) override {}
+    void getStateInformation(juce::MemoryBlock&) override;
+    void setStateInformation(const void*, int) override;
+    juce::ValueTree getSavedState() const;
+    void setSavedValue(const juce::String& key, const juce::var& value);
+    juce::var getSavedValue(const juce::String& key, const juce::var& fallback = {}) const;
 private:
+    mutable juce::CriticalSection savedStateLock;
+    juce::ValueTree savedState { "SIMPLESVS" };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SimplesvsAudioProcessor)
 };

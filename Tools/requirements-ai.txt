@@ -1,0 +1,3 @@
+# Install PyTorch for your hardware first: https://pytorch.org/get-started/locally/
+demucs==4.0.1
+numpy<2
