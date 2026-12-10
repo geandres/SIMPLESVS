@@ -30,8 +30,9 @@ public:
 private:
     juce::Label current, next;
 };
+}
 
-class StageWindow final : public juce::DocumentWindow
+class SimplesvsAudioProcessorEditor::StageWindow final : public juce::DocumentWindow
 {
 public:
     StageWindow() : DocumentWindow("SIMPLESVS | Palco", juce::Colour(0xff10131a),
@@ -48,7 +49,6 @@ public:
             view->setLines(now, after);
     }
 };
-}
 
 SimplesvsAudioProcessorEditor::SimplesvsAudioProcessorEditor(SimplesvsAudioProcessor& p)
     : AudioProcessorEditor(&p), processor(p)
