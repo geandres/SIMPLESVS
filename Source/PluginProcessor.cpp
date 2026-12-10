@@ -6,11 +6,12 @@ SimplesvsAudioProcessor::SimplesvsAudioProcessor()
     : AudioProcessor(BusesProperties().withInput("Entrada", juce::AudioChannelSet::stereo(), true)
                                        .withOutput("Saída", juce::AudioChannelSet::stereo(), true))
 {
+    startTimerHz(20);
 }
 
 SimplesvsAudioProcessor::~SimplesvsAudioProcessor()
 {
-    cancelPendingUpdate();
+    stopTimer();
     stageWindow.reset();
 }
 
@@ -31,7 +32,7 @@ void SimplesvsAudioProcessor::processBlock(juce::AudioBuffer<float>&, juce::Midi
             const auto playingNow = position->getIsPlaying();
             const auto wasPlaying = hostPlaying.exchange(playingNow);
             if (playingNow && !wasPlaying)
-                triggerAsyncUpdate();
+                stageOpenRequested.store(true);
         }
     }
 }
@@ -66,13 +67,9 @@ juce::var SimplesvsAudioProcessor::getSavedValue(const juce::String& key, const 
     return savedState.getProperty(juce::Identifier(key), fallback);
 }
 
-void SimplesvsAudioProcessor::handleAsyncUpdate()
+void SimplesvsAudioProcessor::timerCallback()
 {
-    if (!isHostPlaying())
-        return;
-    if (!stageWindow)
-        stageWindow = std::make_unique<SimplesvsStageWindow>(*this);
-    stageWindow->show();
+    if (stageOpenRequested.exchange(false) && isHostPlaying()) showStageWindow();
 }
 
 void SimplesvsAudioProcessor::showStageWindow()

@@ -48,6 +48,8 @@ powershell -ExecutionPolicy Bypass -File Tools/setup-ai.ps1
 
 Para MP3, FLAC e OGG no Windows, instale FFmpeg e deixe `ffmpeg.exe` no `PATH`. WAV pode ser processado sem essa dependência. O setup fixa versões compatíveis de PyTorch, TorchAudio e Demucs.
 
+Se um comando do plugin não chegar ao REAPER, consulte `%APPDATA%/SIMPLESVS/bridge.log`. A saída da transcrição fica em `%APPDATA%/SIMPLESVS/transcribe.log`, e a separação usa `stems.log`.
+
 Os resultados são salvos em `SIMPLESVS-Stems/htdemucs/<faixa>/` ou `SIMPLESVS-Stems/htdemucs_6s/<faixa>/`. Os arquivos WAV separados são preservados e um `instrumental.wav` é criado somando todos os stems não vocais.
 
 ## Formato LRC

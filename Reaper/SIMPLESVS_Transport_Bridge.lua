@@ -2,10 +2,18 @@
 local appdata = os.getenv("APPDATA") or ""
 local folder = appdata .. "\\SIMPLESVS"
 local command_file = folder .. "\\transport.txt"
+local log_file = folder .. "\\bridge.log"
 local scripts = reaper.GetResourcePath() .. "/Scripts"
+local function log(message)
+  local f=io.open(log_file,"a")
+  if f then f:write(os.date("%Y-%m-%d %H:%M:%S ") .. tostring(message) .. "\n");f:close() end
+end
 local function read_file(path)
   local f = io.open(path, "rb"); if not f then return nil end
   local s = f:read("*a"); f:close(); return s
+end
+local function file_exists(path)
+  local f=io.open(path,"rb");if not f then return false end;f:close();return true
 end
 local function lyrics_track()
   local _, count = reaper.CountTracks(0)
@@ -21,20 +29,36 @@ local function lyrics_track()
 end
 local function lrc_to_midi()
   local text=read_file(folder .. "\\lyrics.lrc"); if not text then return end
-  local tr=lyrics_track(); local item
-  if reaper.CountTrackMediaItems(tr)>0 then item=reaper.GetTrackMediaItem(tr,0)
-  else item=reaper.CreateNewMIDIItemInProj(tr,0,600,true) end
-  local take=reaper.GetActiveTake(item); if not take then return end
-  reaper.MIDI_SetAllEvts(take,"")
+  local tr=lyrics_track(); local item,take
+  for i=0,reaper.CountTrackMediaItems(tr)-1 do
+    local candidate=reaper.GetTrackMediaItem(tr,i)
+    local candidateTake=reaper.GetActiveTake(candidate)
+    if candidateTake and reaper.TakeIsMIDI(candidateTake) then item,take=candidate,candidateTake;break end
+  end
+  if not take then
+    local endTime=reaper.GetProjectLength(0)
+    if endTime<=0 then endTime=600 end
+    item=reaper.CreateNewMIDIItemInProj(tr,0,endTime,true)
+    take=item and reaper.GetActiveTake(item)
+  end
+  if not take or not reaper.TakeIsMIDI(take) then log("LYRICS: não foi possível criar/obter item MIDI");return end
+  -- Delete only text metadata; preserve MIDI notes and avoid replacing the raw event stream.
+  reaper.Undo_BeginBlock2(0)
+  local _, _, _, textCount = reaper.MIDI_CountEvts(take)
+  for i=textCount-1,0,-1 do reaper.MIDI_DeleteTextSysexEvt(take,i) end
   local evts={}; local pos=0
   for mm,ss,ff,lyric in text:gmatch("%[(%d+):(%d%d)[%.:](%d+)%]([^\r\n]*)") do
-    local sec=tonumber(mm)*60+tonumber(ss)+tonumber(ff)/100
+    local frac=tonumber(ff)/(10^#ff)
+    local sec=tonumber(mm)*60+tonumber(ss)+frac
     local ppq=reaper.MIDI_GetPPQPosFromProjTime(take,sec)
     evts[#evts+1]={ppq,lyric}
   end
   table.sort(evts,function(a,b)return a[1]<b[1]end)
   for _,e in ipairs(evts) do reaper.MIDI_InsertTextSysexEvt(take,false,false,e[1],5,e[2]) end
   reaper.MIDI_Sort(take)
+  reaper.UpdateArrange()
+  reaper.Undo_EndBlock2(0,"SIMPLESVS: atualizar faixa de letras",-1)
+  log("LYRICS: inseridos " .. #evts .. " eventos de letra")
 end
 local function handle(line)
   local cmd,when,arg=line:match("([^|]+)|(%d+)|?(.*)")
@@ -70,15 +94,23 @@ local function handle(line)
     local script=root .. "\\Tools\\" .. (cmd=="TRANSCRIBE" and "transcribe_local.py" or "separate_stems.py")
     local output=root .. (cmd=="TRANSCRIBE" and "\\transcript.lrc" or "\\Stems")
     local mode=cmd=="STEMS" and (arg=="all" and "six" or arg) or nil
-    local command='start "" /B "'..py..'" "'..script..'" "'..filename..'" --output "'..output..'"'
+    if not file_exists(py) then reaper.ShowMessageBox("Não encontrei o Python do SIMPLESVS. Rode Tools/setup-ai.ps1 novamente.","SIMPLESVS",0);log("IA: Python não existe: "..py);return end
+    if not file_exists(script) then reaper.ShowMessageBox("Não encontrei o script de IA. Rode o instalador ReaScript do SIMPLESVS novamente.","SIMPLESVS",0);log("IA: script não existe: "..script);return end
+    local logPath=root .. (cmd=="TRANSCRIBE" and "\\transcribe.log" or "\\stems.log")
+    local command='start "" /B "'..py..'" "'..script..'" "'..filename..'" --output "'..output..'" --device cpu > "'..logPath..'" 2>&1'
     if mode then command=command..' --mode "'..mode..'"' end
     local ok=os.execute(command)
-    if ok==nil or ok==false then reaper.ShowMessageBox("Falha ao iniciar a ferramenta. Rode Tools/setup-ai.ps1 primeiro.","SIMPLESVS",0) end
+    log(cmd .. ": solicitado para " .. filename .. "; os detalhes ficam em " .. logPath)
+    if ok==nil or ok==false then reaper.ShowMessageBox("Falha ao iniciar a ferramenta. Consulte %APPDATA%\\SIMPLESVS\\bridge.log.","SIMPLESVS",0);log("IA: os.execute falhou: "..tostring(ok)) end
   end
 end
 local function loop()
   local line=read_file(command_file)
-  if line then os.remove(command_file); handle(line) end
+  if line then
+    os.remove(command_file)
+    local ok,err=pcall(handle,line)
+    if not ok then log("ERRO no comando " .. line .. ": " .. tostring(err)) end
+  end
   reaper.defer(loop)
 end
 loop()

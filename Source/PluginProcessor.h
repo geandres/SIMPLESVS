@@ -3,7 +3,7 @@
 
 class SimplesvsStageWindow;
 
-class SimplesvsAudioProcessor final : public juce::AudioProcessor, private juce::AsyncUpdater
+class SimplesvsAudioProcessor final : public juce::AudioProcessor, private juce::Timer
 {
 public:
     SimplesvsAudioProcessor();
@@ -41,12 +41,13 @@ public:
     void requestStemSeparation(const juce::String& mode);
     void requestSetlistWindow();
 private:
-    void handleAsyncUpdate() override;
+    void timerCallback() override;
     void sendReaperCommand(const juce::String& command, const juce::String& argument = {});
     mutable juce::CriticalSection savedStateLock;
     juce::ValueTree savedState { "SIMPLESVS" };
     std::atomic<double> hostTimeSeconds { 0.0 };
     std::atomic<bool> hostPlaying { false };
+    std::atomic<bool> stageOpenRequested { false };
     std::unique_ptr<SimplesvsStageWindow> stageWindow;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SimplesvsAudioProcessor)
 };
